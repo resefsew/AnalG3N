@@ -145,10 +145,11 @@ you), then select **START ANALOG FPV**. The analog picture appears a few seconds
 
 ## Demo
 
-<!-- DEMO VIDEO GOES HERE -->
+Analog running live on the DJI Goggles N3:
 
-_A short video of analog running live on the N3 will be added here_
-(see [`docs/media/DEMO_VIDEO.md`](docs/media/DEMO_VIDEO.md)).
+https://github.com/resefsew/AnalG3N/raw/main/docs/media/demo.mp4
+
+(If the player does not load, [download the clip](docs/media/demo.mp4).)
 
 ---
 
