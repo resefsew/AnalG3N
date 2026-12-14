@@ -79,7 +79,7 @@ parts of it. This is **not** the full list.
 | **MRC** diversity mode | ⚠️ works, but currently lags |
 | Battery charge value | ✅ restored |
 | Experimental **L1C2** patch (N3-specific) | ✅ applied |
-| Analog DVR to **SD card** | ⚠️ blocked by the goggles' security (SELinux); records to internal memory only for now |
+| Analog **DVR** (video recording) | ❔ not done / not verified yet — hard to approach with the RAM-loading method |
 | 1080p USB-C screen mirror / OBS bridge | ❔ upstream feature, not verified on N3 yet |
 | Flash to **internal memory** | ⛔ not attempted (bricking risk) |
 
