@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-LOADER_VERSION = "0.1.0"
+LOADER_VERSION = "0.1.1"
 
 
 def base_dir() -> Path:
@@ -39,6 +39,15 @@ def payload_dir() -> Path:
 def libusb0_dll() -> Path:
     """64-bit libusb0.dll bundled for the libusb-win32 backend (ADB activation)."""
     return assets_dir() / "libusb0.dll"
+
+
+def driver_dir() -> Path:
+    return assets_dir() / "driver"
+
+
+def zadig_exe() -> Path:
+    """Bundled, unmodified Zadig — installs the libusb-win32 driver on MI_04."""
+    return driver_dir() / "zadig.exe"
 
 
 def manifest_path() -> Path:

@@ -40,6 +40,15 @@ class DumlError(RuntimeError):
     pass
 
 
+class DriverNeededError(DumlError):
+    """The goggles are connected, but MI_04 has no libusb driver bound yet.
+
+    The GUI catches this to point the user at the INSTALL USB DRIVER step
+    instead of showing a generic 'not found' error.
+    """
+    pass
+
+
 # One-time driver setup, only shown if the DUML pipe cannot be opened. A 64-bit
 # libusb0.dll is bundled, so on most PCs no setup is needed; this is the fallback
 # for a clean machine that has never had the libusb-win32 driver bound to MI4.
@@ -264,9 +273,22 @@ def activate(log, progress=None, adb_wait: float = 120.0, watchdog: float = 300.
     tp = _transport()
 
     # Device + driver preflight with a human-readable reason on failure.
+    #
+    # usb_goggles_present() uses the libusb0 backend, which only sees MI_04 once
+    # the libusb-win32 driver is bound. On a clean PC that driver is missing, so
+    # here we additionally ask Windows itself (SetupAPI) whether the goggles are
+    # physically plugged in, to tell "driver needed" apart from "not connected".
     if not usb_goggles_present():
+        from . import winusb
+        if winusb.goggles_physically_present():
+            raise DriverNeededError(
+                "The goggles ARE connected, but the USB driver needed to "
+                "activate ADB is not installed on this PC yet.\n"
+                "Press INSTALL USB DRIVER (left panel) — it installs the "
+                "libusb-win32 driver on the goggles' MI_04 interface — then "
+                "press ACTIVATE ADB again.")
         hint = driver_diagnosis()
-        if hint:
+        if hint and "no usable" not in hint.lower() and "no USB backend" not in hint:
             raise DumlError(
                 "Cannot reach the goggles over USB — the USB driver stack has a "
                 f"problem:\n  {hint}\n" + _DRIVER_HINT)

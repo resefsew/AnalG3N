@@ -70,7 +70,7 @@ parts of it. This is **not** the full list.
 | Area | State on N3 |
 |---|---|
 | Boot the modded firmware into RAM | ✅ works |
-| ADB activation (one click, no Zadig on most PCs) | ✅ works |
+| ADB activation (one click; auto-installs the USB driver if missing) | ✅ works |
 | Flash to RAM + one-click rollback | ✅ works |
 | Analog video, B/W | ✅ solid (~50 FPS on the test signal) |
 | Analog video, colour | ✅ works (use **FINE TUNE −1** if a channel tears) |
@@ -125,12 +125,15 @@ prebuilt executable is in [`loader/release/AnalG3N-Loader/`](loader/release/Anal
 It can:
 
 - **ACTIVATE ADB** — enable root ADB on the goggles in one click, using the proven
-  OpenDJI DUML method (bundled). On most PCs no driver setup is needed; if a clean PC
-  ever needs it, the loader prints the one-time steps itself.
+  OpenDJI DUML method (bundled).
+- **INSTALL USB DRIVER** — on a clean PC the goggles' DUML interface (MI_04) has no
+  libusb driver bound, so the loader cannot open it. The loader detects the goggles
+  anyway and, in one click (admin / UAC), installs the `libusb-win32` driver on MI_04
+  via the bundled, unmodified Zadig. This step appears only when it is actually needed.
 - **FLASH TO RAM** — upload and start the AnalG3N analog stack in volatile memory.
 - **ROLLBACK** — stop analog, reset the radio and return to the stock UI.
 
-It constantly shows device status (no device / connected / ADB), checks that the model
+It constantly shows device status (no device / connected / driver needed / ADB), checks that the model
 is an N3 (`e3t_zv300`) and that firmware is `0900`, verifies the payload, and writes a
 plain-language log of everything it does.
 

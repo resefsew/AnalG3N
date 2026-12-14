@@ -26,6 +26,12 @@ except Exception:
     _HAVE_DUML = False
 
 try:
+    from core import winusb
+    _HAVE_WINUSB = True
+except Exception:
+    _HAVE_WINUSB = False
+
+try:
     from PIL import Image, ImageDraw, ImageFont, ImageTk
     _HAVE_PIL = True
 except Exception:
@@ -422,7 +428,13 @@ class LoaderApp:
                           f"   ·   volatile, RAM-only")
         self._menu_row(p, "ACTIVATE ADB", self.on_activate_adb,
                        "enable root ADB on the goggles (fw 0900)", pill="DUML")
-        self._menu_row(p, "FLASH TO RAM", self.on_flash,
+        # Shown only on a clean PC where the MI_04 libusb driver is missing.
+        self._driver_row = self._menu_row(
+            p, "INSTALL USB DRIVER", self.on_install_driver,
+            "one-time: bind libusb-win32 to MI_04 (needs admin)",
+            pill="DRIVER", pill_color=theme.WARN)
+        self._driver_row.pack_forget()
+        self._row_flash = self._menu_row(p, "FLASH TO RAM", self.on_flash,
                        "upload & start the AnalG3N stack", pill="RAM")
         self._menu_row(p, "ROLLBACK", self.on_rollback,
                        "stop analog, reset radio, stock UI",
@@ -448,7 +460,7 @@ class LoaderApp:
             color = theme.OK if st.ok else (theme.WARN if st.required_for_adb else theme.ERR)
             state = "OK" if st.ok else "MISSING"
             sub = st.purpose + ("  ·  for ACTIVATE ADB" if st.required_for_adb else "")
-            installable = st.can_install or st.key == "winusb"
+            installable = st.can_install or st.key in ("winusb", "driver")
             cmd = (lambda k=st.key: self._install_pkg(k)) if installable else (lambda: None)
             self._menu_row(self.pkg_host, st.name, cmd, sub,
                            pill=state, pill_color=color, chevron=installable)
@@ -475,6 +487,7 @@ class LoaderApp:
         cline("ADB + root", "LAP87 / OpenDJI", "https://github.com/LAP87/OpenDJI")
         cline("first analog", "yi5 / AnalG3N", "https://codeberg.org/yi5/AnalG3N")
         cline("color + fps", "SkinyShark / djAI", "https://github.com/SkinyShark/djAI")
+        cline("driver tool", "Zadig / libwdi · Akeo", "https://github.com/pbatard/libwdi")
         self._hair(box).pack(fill="x", pady=10)
         tk.Label(box, text="support · USDT (Solana / SOL)", bg=theme.BG,
                  fg=theme.QUIET, font=(self.FAM, 9)).pack(anchor="w")
@@ -568,11 +581,22 @@ class LoaderApp:
                 if not self.busy:
                     try:
                         st = self.adb.state()
-                        usb = st.usb_present
-                        if not usb and _HAVE_DUML:
-                            usb = duml.usb_goggles_present()
+                        libusb = False
+                        if _HAVE_DUML:
+                            try:
+                                libusb = duml.usb_goggles_present()
+                            except Exception:
+                                libusb = False
+                        phys = False
+                        if _HAVE_WINUSB:
+                            try:
+                                phys = winusb.goggles_physically_present()
+                            except Exception:
+                                phys = False
+                        usb = st.usb_present or libusb or phys
                         self.q.put(("status", {
                             "adb": st.adb_online, "usb": usb,
+                            "phys": phys, "driver_ready": libusb,
                             "product": st.product, "ext": st.ext_version,
                             "rooted": st.rooted,
                         }))
@@ -600,17 +624,30 @@ class LoaderApp:
                  theme.OK if rooted else theme.QUIET, CHIP, None),
             ])
             self._dev_text, self._dev_color = prod, theme.DATA
+            self._set_driver_row(False)
+        elif s.get("phys") and not s.get("driver_ready"):
+            # Connected on a clean PC: MI_04 driver is missing.
+            self._set_status_chips([
+                ("NO ADB", theme.WARN, CHIP, theme.WARN),
+                ("connected", theme.QUIET, CHIP, None),
+                ("DRIVER NEEDED", theme.WARN, CHIP, theme.WARN),
+            ])
+            self._dev_text, self._dev_color = "driver needed", theme.WARN
+            self._set_driver_row(True)
         elif s["usb"]:
             self._set_status_chips([
                 ("NO ADB", theme.WARN, CHIP, theme.WARN),
                 ("connected", theme.QUIET, CHIP, None),
+                ("driver ok", theme.OK, CHIP, None),
             ])
             self._dev_text, self._dev_color = "no adb", theme.WARN
+            self._set_driver_row(False)
         else:
             self._set_status_chips([
                 ("NO DEVICE", theme.ERR, CHIP, theme.ERR),
             ])
             self._dev_text, self._dev_color = "no device", theme.QUIET
+            self._set_driver_row(False)
         self._draw_dev_box()
 
     # ---------------------------------------------------------- jobs
@@ -642,15 +679,40 @@ class LoaderApp:
     def _install_pkg(self, key):
         self._run_job(lambda log, prog: checks.install(key, log), f"install {key}")
 
+    def _set_driver_row(self, show: bool):
+        """Reveal/hide the INSTALL USB DRIVER row (between ACTIVATE and FLASH)."""
+        if not hasattr(self, "_driver_row"):
+            return
+        mapped = bool(self._driver_row.winfo_ismapped())
+        if show and not mapped:
+            self._driver_row.pack(fill="x", padx=18, pady=7, before=self._row_flash)
+        elif not show and mapped:
+            self._driver_row.pack_forget()
+
+    def on_install_driver(self):
+        self._show("flash")
+        self._run_job(lambda log, prog: checks.install("driver", log),
+                      "install usb driver")
+
     def on_activate_adb(self):
         if not _HAVE_DUML:
             self._log("ERROR: DUML module unavailable (pyusb missing).")
             self._show("packages")
             return
-        if self._last_status and self._last_status.get("adb"):
+        s = self._last_status or {}
+        if s.get("adb"):
             self._log("")
             self._log("ADB is already active on these goggles — activation is "
                       "not needed. Use FLASH TO RAM.", "ok")
+            return
+        # Clean PC: goggles are connected but MI_04 has no libusb driver yet.
+        if s.get("phys") and not s.get("driver_ready"):
+            self._set_driver_row(True)
+            self._log("")
+            self._log("The goggles are connected, but the USB driver needed to "
+                      "activate ADB is not installed on this PC yet.", "warn")
+            self._log("Press INSTALL USB DRIVER (just above FLASH TO RAM), finish "
+                      "in Zadig, then press ACTIVATE ADB again.")
             return
         self._run_job(lambda log, prog: duml.activate(log, prog), "activate adb")
 

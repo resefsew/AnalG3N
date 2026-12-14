@@ -40,6 +40,32 @@ def _pyusb_ok() -> bool:
         return False
 
 
+def _driver_state() -> tuple[bool, str]:
+    """Three-state view of the MI_04 USB driver, driver-agnostic where possible.
+
+    (True, ...)  libusb-win32 is bound and the loader can open MI_04.
+    (False, ...) goggles are physically connected but the driver is missing.
+    (False, ...) goggles not connected (cannot tell / install needs the device).
+    """
+    try:
+        from . import duml, winusb
+    except Exception:
+        return False, "unavailable"
+    if not duml.pyusb_available():
+        return False, "pyusb missing"
+    try:
+        if duml.usb_goggles_present():
+            return True, "libusb-win32 bound to MI_04 — ready"
+    except Exception:
+        pass
+    try:
+        if winusb.goggles_physically_present():
+            return False, "goggles connected — driver NOT installed (click Install driver)"
+    except Exception:
+        pass
+    return False, "connect the goggles to check / install"
+
+
 def _duml_iface_ok() -> tuple[bool, str]:
     """Best-effort: is a goggles DUML interface reachable right now?"""
     try:
@@ -83,11 +109,22 @@ def statuses() -> list[PackageStatus]:
         detail="available" if pu else ("bundled build expected" if frozen else "not installed"),
         can_install=not pu and not frozen, install_label="pip install"))
 
-    # NOTE: the USB-driver row was removed on request. The goggles' DUML
-    # interface (MI4) needs the libusb-win32 driver, but the bundled 64-bit
-    # libusb0.dll makes it work out of the box on machines that already have it
-    # (e.g. after using OpenDJI). If a clean PC lacks it, ACTIVATE ADB prints
-    # the one-time Zadig setup steps itself (see core/duml.py _DRIVER_HINT).
+    # USB driver (libusb-win32 on MI_04) — only for ACTIVATE ADB. The bundled
+    # Zadig can install it in a couple of clicks, so this is one-click-ish now.
+    try:
+        from . import winusb
+        win = winusb.is_windows()
+        inst = winusb.installer_available()
+    except Exception:
+        win, inst = sys.platform == "win32", False
+    drv_ok, drv_detail = _driver_state()
+    out.append(PackageStatus(
+        "driver", "USB driver (libusb-win32 on MI_04)",
+        "Let the loader open the goggles' DUML pipe to activate ADB",
+        drv_ok, required_for_adb=True,
+        detail=drv_detail,
+        can_install=win and inst and not drv_ok,
+        install_label="Install driver"))
 
     return out
 
@@ -114,22 +151,35 @@ def install(key: str, log) -> bool:
             log(f"Could not run pip: {exc}")
             return False
 
-    if key == "winusb":
-        log("The goggles' DUML interface (MI4) must use the libusb-win32 driver.")
-        log("A 64-bit libusb0.dll is already bundled with this program, so you")
-        log("only need to bind the driver once with Zadig:")
-        log("  1. Download & run Zadig (opening now).")
-        log("  2. Options -> List All Devices.")
-        log("  3. Select the DJI entry 2CA3:0020, interface MI_04 (DUML).")
-        log("  4. Pick 'libusb-win32' as the target driver.")
-        log("  5. Click 'Replace Driver'.")
-        log("  6. Re-plug the goggles, then press ACTIVATE ADB.")
-        log("Note: WinUSB does NOT work for this device — it must be libusb-win32.")
+    if key in ("driver", "winusb"):
+        from . import winusb, duml
+        if sys.platform != "win32":
+            log("The USB driver is only needed on Windows.")
+            return False
         try:
-            webbrowser.open(ZADIG_URL)
+            if duml.usb_goggles_present():
+                log("The driver is already installed — libusb-win32 is bound to MI_04.")
+                return True
         except Exception:
-            log(f"Open this URL manually: {ZADIG_URL}")
-        return True
+            pass
+        if not winusb.goggles_physically_present():
+            log("Connect and power on the goggles first (OTG/wired mode),")
+            log("then press Install driver again — the installer needs to see them.")
+            return False
+        if not winusb.installer_available():
+            log("Bundled driver installer (Zadig) is missing.")
+            log(f"Install the driver manually: {ZADIG_URL}")
+            try:
+                webbrowser.open(ZADIG_URL)
+            except Exception:
+                pass
+            return False
+        for line in winusb.ZADIG_STEPS.splitlines():
+            log(line)
+        log("")
+        ok, msg = winusb.launch_driver_installer()
+        log(msg)
+        return ok
 
     log("Nothing to install for this item.")
     return False
