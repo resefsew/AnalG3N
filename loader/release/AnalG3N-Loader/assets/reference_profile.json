@@ -1,0 +1,12 @@
+{
+  "_comment": "Baseline captured from clean N3 goggles (fw 0900, ADB only). Mods are RAM-only and do not change these props, so this doubles as the live match target. 'hard' mismatches abort the flash; 'soft' mismatches warn only.",
+  "hard": {
+    "ro.product.device": "e3t_zv300",
+    "dji.prop.external_version": "01.00.09.00"
+  },
+  "soft": {
+    "ro.dji.build.version": "10.00.59.41",
+    "ro.build.version.incremental": "29024",
+    "ro.boot.hw_version": "02.02.01.00"
+  }
+}

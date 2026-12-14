@@ -1,0 +1,11 @@
+{
+  "mod_name": "AnalG3N",
+  "analg3n_version": "9.1",
+  "n3_port_version": "0.1.0",
+  "target_device": "e3t_zv300",
+  "target_device_label": "DJI Goggles N3",
+  "required_external_version": "01.00.09.00",
+  "required_firmware_label": "0900",
+  "min_free_kb": 20480,
+  "notes": "Volatile RAM-only analog FPV stack for DJI Goggles N3 (firmware 0900). Swap this assets/payload folder and edit the versions here to ship a different AnalG3N build - no code change needed."
+}
