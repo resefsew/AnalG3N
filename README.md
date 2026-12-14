@@ -138,7 +138,8 @@ is an N3 (`e3t_zv300`) and that firmware is `0900`, verifies the payload, and wr
 plain-language log of everything it does.
 
 **After FLASH TO RAM** the AnalG3N mod starts on the goggles with its own on-screen
-menu. To open that menu, press and **hold the control nub up** (push it away from you).
+menu. Open that menu by pressing and **holding the control nub up** (push it away from
+you), then select **START ANALOG FPV**. The analog picture appears a few seconds later.
 
 ---
 

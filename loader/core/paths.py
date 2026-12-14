@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-LOADER_VERSION = "0.1.1"
+LOADER_VERSION = "0.1.2"
 
 
 def base_dir() -> Path:

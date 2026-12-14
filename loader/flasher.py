@@ -426,15 +426,13 @@ class LoaderApp:
                           f"{self.manifest.get('target_device_label','DJI Goggles N3')}"
                           f"   ·   firmware {self.manifest.get('required_firmware_label','0900')}"
                           f"   ·   volatile, RAM-only")
+        # Step 1 — driver first (a clean PC needs it before ADB can be activated).
+        self._menu_row(p, "INSTALL USB DRIVER", self.on_install_driver,
+                       "clean PC, one-time: bind libusb-win32 to MI_04 (admin)",
+                       pill="DRIVER", pill_color=theme.WARN)
         self._menu_row(p, "ACTIVATE ADB", self.on_activate_adb,
                        "enable root ADB on the goggles (fw 0900)", pill="DUML")
-        # Shown only on a clean PC where the MI_04 libusb driver is missing.
-        self._driver_row = self._menu_row(
-            p, "INSTALL USB DRIVER", self.on_install_driver,
-            "one-time: bind libusb-win32 to MI_04 (needs admin)",
-            pill="DRIVER", pill_color=theme.WARN)
-        self._driver_row.pack_forget()
-        self._row_flash = self._menu_row(p, "FLASH TO RAM", self.on_flash,
+        self._menu_row(p, "FLASH TO RAM", self.on_flash,
                        "upload & start the AnalG3N stack", pill="RAM")
         self._menu_row(p, "ROLLBACK", self.on_rollback,
                        "stop analog, reset radio, stock UI",
@@ -624,7 +622,6 @@ class LoaderApp:
                  theme.OK if rooted else theme.QUIET, CHIP, None),
             ])
             self._dev_text, self._dev_color = prod, theme.DATA
-            self._set_driver_row(False)
         elif s.get("phys") and not s.get("driver_ready"):
             # Connected on a clean PC: MI_04 driver is missing.
             self._set_status_chips([
@@ -633,7 +630,6 @@ class LoaderApp:
                 ("DRIVER NEEDED", theme.WARN, CHIP, theme.WARN),
             ])
             self._dev_text, self._dev_color = "driver needed", theme.WARN
-            self._set_driver_row(True)
         elif s["usb"]:
             self._set_status_chips([
                 ("NO ADB", theme.WARN, CHIP, theme.WARN),
@@ -641,13 +637,11 @@ class LoaderApp:
                 ("driver ok", theme.OK, CHIP, None),
             ])
             self._dev_text, self._dev_color = "no adb", theme.WARN
-            self._set_driver_row(False)
         else:
             self._set_status_chips([
                 ("NO DEVICE", theme.ERR, CHIP, theme.ERR),
             ])
             self._dev_text, self._dev_color = "no device", theme.QUIET
-            self._set_driver_row(False)
         self._draw_dev_box()
 
     # ---------------------------------------------------------- jobs
@@ -679,16 +673,6 @@ class LoaderApp:
     def _install_pkg(self, key):
         self._run_job(lambda log, prog: checks.install(key, log), f"install {key}")
 
-    def _set_driver_row(self, show: bool):
-        """Reveal/hide the INSTALL USB DRIVER row (between ACTIVATE and FLASH)."""
-        if not hasattr(self, "_driver_row"):
-            return
-        mapped = bool(self._driver_row.winfo_ismapped())
-        if show and not mapped:
-            self._driver_row.pack(fill="x", padx=18, pady=7, before=self._row_flash)
-        elif not show and mapped:
-            self._driver_row.pack_forget()
-
     def on_install_driver(self):
         self._show("flash")
         self._run_job(lambda log, prog: checks.install("driver", log),
@@ -707,7 +691,6 @@ class LoaderApp:
             return
         # Clean PC: goggles are connected but MI_04 has no libusb driver yet.
         if s.get("phys") and not s.get("driver_ready"):
-            self._set_driver_row(True)
             self._log("")
             self._log("The goggles are connected, but the USB driver needed to "
                       "activate ADB is not installed on this PC yet.", "warn")

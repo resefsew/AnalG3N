@@ -152,12 +152,13 @@ ZADIG_STEPS = (
     "A driver-installer window (Zadig) will open as administrator.\n"
     "In it:\n"
     "  1. Menu: Options -> List All Devices (tick it).\n"
-    "  2. In the dropdown pick the DJI entry: USB ID 2CA3 0020, Interface 4\n"
-    "     (shown as \"MI_04\" / \"Interface 4\").\n"
+    "  2. In the dropdown pick the goggles' BULK pipe, shown as\n"
+    "     \"BULK Interface (Interface 4)\"  (USB ID 2CA3 0020).\n"
+    "     Do NOT pick \"RNDIS (Interface 2)\".\n"
     "  3. Set the target driver (the box to the RIGHT of the green arrow) to\n"
     "     libusb-win32  (use the up/down arrows). NOT WinUSB.\n"
     "  4. Click \"Replace Driver\" / \"Install Driver\" and wait for success.\n"
-    "  5. Close Zadig and press ACTIVATE ADB again."
+    "  5. Close Zadig and press ACTIVATE ADB."
 )
 
 

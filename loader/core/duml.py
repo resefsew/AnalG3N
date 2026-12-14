@@ -55,11 +55,13 @@ class DriverNeededError(DumlError):
 _DRIVER_HINT = (
     "One-time USB driver setup (needed only on a PC that has never used the "
     "goggles for DUML):\n"
-    "  1. Download and run Zadig (https://zadig.akeo.ie/).\n"
-    "  2. Options -> List All Devices.\n"
-    "  3. Select the DJI entry 2CA3:0020, interface MI_04 (DUML).\n"
-    "  4. Pick 'libusb-win32' and click Replace Driver (NOT WinUSB).\n"
-    "  5. Re-plug the goggles and press ACTIVATE ADB again."
+    "  * Easiest: press INSTALL USB DRIVER (first step) — it runs Zadig for you.\n"
+    "  Or manually with Zadig (https://zadig.akeo.ie/):\n"
+    "  1. Options -> List All Devices.\n"
+    "  2. Select \"BULK Interface (Interface 4)\" of 2CA3:0020 "
+    "(NOT \"RNDIS (Interface 2)\").\n"
+    "  3. Pick 'libusb-win32' and click Replace Driver (NOT WinUSB).\n"
+    "  4. Re-plug the goggles and press ACTIVATE ADB."
 )
 
 

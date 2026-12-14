@@ -265,8 +265,9 @@ def flash(adb: Adb, manifest: dict, reference: dict, log, progress) -> None:
     progress(1.0)
     log("")
     log("The AnalG3N mod now starts on the goggles with its own on-screen menu.")
-    log("To open that menu: press and HOLD the control nub UP (push it away from you).")
-    log("The analog picture should appear within a few seconds.")
+    log("Open that menu: press and HOLD the control nub UP (push it away from you).")
+    log("In the menu, select START ANALOG FPV.")
+    log("The analog picture appears a few seconds after that (give it a moment).")
     log("Finished.")
 
 
