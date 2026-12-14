@@ -72,10 +72,11 @@ parts of it. This is **not** the full list.
 | Boot the modded firmware into RAM | ✅ works |
 | ADB activation (one click, no Zadig on most PCs) | ✅ works |
 | Flash to RAM + one-click rollback | ✅ works |
-| Native **Status → Switch Aircraft → "Analog FPV"** switch | ✅ works |
 | Analog video, B/W | ✅ solid (~50 FPS on the test signal) |
 | Analog video, colour | ✅ works (use **FINE TUNE −1** if a channel tears) |
-| Dual-antenna reception (ANT3 / MRC) | ✅ works |
+| Receiver sensitivity (**RX gain**) adjustment | ✅ works (did not work before) |
+| Dual-antenna reception (ANT3) | ✅ works |
+| **MRC** diversity mode | ⚠️ works, but currently lags |
 | Battery charge value | ✅ restored |
 | Experimental **L1C2** patch (N3-specific) | ✅ applied |
 | Analog DVR to **SD card** | ⚠️ blocked by the goggles' security (SELinux); records to internal memory only for now |
@@ -96,7 +97,10 @@ This is described as *what was restored*, not as the code that did it:
 - **Colour was restored** and no longer tears across the picture on a stable signal.
 - **Frame rate was raised** to a usable level (around 50 FPS in B/W, ~45–49 in colour
   on the test signal), instead of the earlier stuttering 10–25 FPS.
-- **Dual-antenna reception (ANT3 / MRC)** brings the picture in on the N3.
+- **Dual-antenna reception (ANT3)** brings the picture in on the N3. The **MRC**
+  diversity mode also works, but currently lags.
+- **Receiver sensitivity (`RX gain`) adjustment was added** — it did not work before,
+  and now lets you tune how sensitive the receiver is to the incoming signal.
 - **A custom experimental patch, `L1C2`,** developed together with AI specifically for
   the DJI Goggles N3.
 - **The battery charge value** is read and shown correctly again.
